@@ -37,8 +37,10 @@ Rails.application.routes.draw do
 
   # Keep the host-constrained marketing root before the authenticated application root so
   # non-marketing hosts fall through to the dashboard.
-  constraints ->(request) { %w[boat-binder.com www.boat-binder.com].include?(request.host) } do
-    root "marketing#show", as: :marketing_root
+  constraints ->(request) { PublicSite::MARKETING_HOSTS.include?(request.host) } do
+    PublicSite::PAGE_PATHS.each do |action, path|
+      get path, to: "marketing##{action}", as: path == "/" ? :marketing_root : "marketing_#{action}"
+    end
   end
 
   # Shared staging uses the production Rails environment, so constrain the public preview to its
@@ -46,6 +48,10 @@ Rails.application.routes.draw do
   constraints ->(request) { request.host == "staging.boat-binder.com" } do
     get "marketing-preview", to: "marketing#show", as: :marketing_preview
   end
+
+  get "robots.txt", to: "discovery#robots", format: false
+  get "sitemap.xml", to: "discovery#sitemap", format: false, defaults: { format: :xml },
+    constraints: ->(request) { PublicSite.production_marketing_host?(request.host) && request.host == PublicSite::CANONICAL_HOST }
 
   root "dashboard#index"
 
