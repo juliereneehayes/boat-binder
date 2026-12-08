@@ -1,5 +1,26 @@
 require "test_helper"
 
+# Remove this when a released Capybara version includes teamcapybara/capybara#2868.
+# Capybara 3.40.0 uses "*" for Chrome storage cleanup; Chrome 158 rejects it.
+if Gem.loaded_specs.fetch("capybara").version == Gem::Version.new("3.40.0")
+  module Chrome158CapybaraStorageReset
+    def reset!
+      return super unless @browser
+
+      origin = Addressable::URI.parse(current_url)&.origin
+      origin = nil unless origin&.start_with?("http")
+      super
+    rescue Selenium::WebDriver::Error::InvalidArgumentError => error
+      raise unless error.message.include?("invalid argument: * is not a valid URL")
+
+      execute_cdp("Network.clearBrowserCookies")
+      execute_cdp("Storage.clearDataForOrigin", origin:, storageTypes: "local_storage") if origin && clear_all_storage?
+    end
+  end
+
+  Capybara::Selenium::Driver::ChromeDriver.prepend(Chrome158CapybaraStorageReset)
+end
+
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :rack_test
 
