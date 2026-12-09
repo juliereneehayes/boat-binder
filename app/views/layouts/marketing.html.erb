@@ -6,7 +6,7 @@
     <meta name="description" content="Boat Binder keeps vessel details, documents, service history, notes, and maintenance reminders organized in one secure place.">
     <meta name="application-name" content="Boat Binder">
     <meta name="theme-color" content="#0B1F35">
-    <link rel="canonical" href="https://boat-binder.com/">
+    <link rel="canonical" href="<%= PublicSite.url(PublicSite::PAGE_PATHS.fetch(action_name)) %>">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <%= yield :head %>
