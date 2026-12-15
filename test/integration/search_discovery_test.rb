@@ -1,4 +1,6 @@
 require "test_helper"
+# Signup chooses its rate-limit store at class load, before these tests simulate production.
+require_relative "../../app/controllers/registrations_controller"
 
 class SearchDiscoveryTest < ActionDispatch::IntegrationTest
   test "production sitemap lists exactly the reviewed anonymous canonical pages" do
