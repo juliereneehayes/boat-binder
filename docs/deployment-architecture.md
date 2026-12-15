@@ -118,6 +118,7 @@ work is separately owned by #103.
 
 The following values or behaviors require environment-specific handling:
 
+- The canonical marketing origin is `https://www.boat-binder.com/`. See the [search indexing release checks](search-indexing.md).
 - `APP_HOST` controls email and service-visit report links.
 - `SECRET_KEY_BASE` is required in production and must be unique to that environment.
 - the [private email guide](https://github.com/juliereneehayes/boat-binder-internal/blob/main/docs/email.md) uses `app.boat-binder.com` in sanitized SMTP examples.
@@ -333,7 +334,6 @@ designed and approved; until then, shared staging represents `main` only.
 
 ## Risks And Open Questions
 
-- Confirm the canonical production host. The repository references both `boat-binder.com` and `app.boat-binder.com` in docs/examples.
 - Confirm database connection headroom before increasing web or queue concurrency beyond the documented one-process defaults.
 - Confirm whether production uses a dedicated S3 bucket and whether staging should use a separate AWS account, IAM user, bucket, or prefix.
 - Confirm whether Mailgun staging should send real email, use a sandbox, or redirect to internal test recipients.

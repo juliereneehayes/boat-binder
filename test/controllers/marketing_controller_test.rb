@@ -36,7 +36,7 @@ class MarketingControllerTest < ActionDispatch::IntegrationTest
     get "/"
 
     assert_response :success
-    assert_select "link[rel='canonical'][href='https://boat-binder.com/']", count: 1
+    assert_select "link[rel='canonical'][href='https://www.boat-binder.com/']", count: 1
   end
 
   test "approved production homepage renders privacy-limited analytics hooks" do

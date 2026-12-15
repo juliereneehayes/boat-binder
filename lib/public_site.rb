@@ -1,8 +1,8 @@
 # The marketing route, HTML canonical and sitemap all use this list. Only
 # add actions serving public, canonical pages with no required parameters.
 class PublicSite
-  CANONICAL_HOST = "boat-binder.com"
-  MARKETING_HOSTS = [ CANONICAL_HOST, "www.#{CANONICAL_HOST}" ].freeze
+  CANONICAL_HOST = "www.boat-binder.com"
+  MARKETING_HOSTS = %w[boat-binder.com www.boat-binder.com].freeze
   PAGE_PATHS = { "show" => "/" }.freeze
 
   def self.url(path)
