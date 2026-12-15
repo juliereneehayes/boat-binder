@@ -21,7 +21,7 @@ class PublicSite
   def call(env)
     status, headers, body = @app.call(env)
     request = ActionDispatch::Request.new(env)
-    if PublicSite.production_marketing_host?(request.host) &&
+    if status < 400 && PublicSite.production_marketing_host?(request.host) &&
         (PAGE_PATHS.value?(request.path) || %w[/sitemap.xml /robots.txt].include?(request.path))
       return [ status, headers, body ]
     end

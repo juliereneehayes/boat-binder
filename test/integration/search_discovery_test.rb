@@ -17,13 +17,41 @@ class SearchDiscoveryTest < ActionDispatch::IntegrationTest
 
       urls.each do |url|
         get url
-        assert_response :ok
-        assert_equal "text/html", response.media_type
-        assert_select "link[rel=canonical]", count: 1
-        assert_select "link[rel=canonical][href=?]", url
-        assert_nil response.headers["X-Robots-Tag"]
-        assert_select "meta[name=robots], meta[name=googlebot]", count: 0
+        assert_indexable_page(url)
       end
+    end
+  end
+
+  test "www and campaign visits are indexable with the clean apex canonical" do
+    Rails.with(env: "production") do
+      https!
+      host! "www.boat-binder.com"
+      get "/"
+      assert_indexable_page("https://boat-binder.com/")
+
+      host! "boat-binder.com"
+      get "/", params: { utm_source: "newsletter", utm_campaign: "launch" }
+      assert_indexable_page("https://boat-binder.com/")
+    end
+  end
+
+  test "every marketing route except the staging preview has a registered canonical path" do
+    Rails.application.routes.routes.each do |route|
+      next unless route.defaults[:controller] == "marketing"
+      next if route.name == "marketing_preview"
+
+      action = route.defaults.fetch(:action)
+      assert_empty route.required_parts, "Review dynamic marketing route #{route.path}"
+      assert_equal PublicSite::PAGE_PATHS.fetch(action), route.format({})
+    end
+  end
+
+  test "nonexistent marketing URLs return a non-indexable 404" do
+    Rails.with(env: "production") do
+      host! "boat-binder.com"
+      get "/missing-marketing-page"
+      assert_response :not_found
+      assert_equal "noindex", response.headers["X-Robots-Tag"]
     end
   end
 
@@ -54,6 +82,7 @@ class SearchDiscoveryTest < ActionDispatch::IntegrationTest
       host! "staging.boat-binder.com"
       get "/marketing-preview"
       assert_response :ok
+      assert_select "link[rel=canonical]", count: 0
       assert_equal "noindex", response.headers["X-Robots-Tag"]
     end
   end
@@ -86,6 +115,15 @@ class SearchDiscoveryTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def assert_indexable_page(url)
+    assert_response :ok
+    assert_equal "text/html", response.media_type
+    assert_select "link[rel=canonical]", count: 1
+    assert_select "link[rel=canonical][href=?]", url
+    assert_nil response.headers["X-Robots-Tag"]
+    assert_select "meta[name=robots], meta[name=googlebot]", count: 0
+  end
 
   def assert_discovery_disabled
     get "/robots.txt"
