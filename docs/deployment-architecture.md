@@ -18,7 +18,7 @@ Production Rails configuration lives in `config/environments/production.rb` and 
 
 - `RAILS_ENV=production`
 - `SECRET_KEY_BASE` supplied as an environment-specific Heroku config var
-- SSL forced with `config.assume_ssl = true` and `config.force_ssl = true`
+- [HTTPS enforcement](https-enforcement.md) with `config.force_ssl = true` after validating the router protocol and port
 - logs emitted to STDOUT
 - assets served with long-lived cache headers
 - Active Storage service set to `:amazon`

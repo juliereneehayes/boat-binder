@@ -15,7 +15,7 @@ module BoatBinder
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
-    config.autoload_lib(ignore: %w[assets tasks public_site.rb])
+    config.autoload_lib(ignore: %w[assets tasks public_site.rb heroku_forwarded_headers.rb])
     config.middleware.insert_before 0, PublicSite
 
     # Configuration for the application, engines, and railties goes here.
