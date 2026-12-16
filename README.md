@@ -6,4 +6,4 @@ Boat Binder helps boat owners and marine professionals organize vessel informati
 
 Built to make boat ownership simpler, more organized, and easier to manage.
 
-Learn more at [boat-binder.com](https://boat-binder.com).
+Learn more at [www.boat-binder.com](https://www.boat-binder.com/).
