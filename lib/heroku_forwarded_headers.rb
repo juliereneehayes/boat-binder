@@ -15,6 +15,7 @@ class HerokuForwardedHeaders
     # from one of the discarded headers, so don't fall back to rack.url_scheme.
     unless env["HTTP_X_FORWARDED_PROTO"] == "https" && env["HTTP_X_FORWARDED_PORT"] == "443"
       env["HTTP_X_FORWARDED_PROTO"] = "http"
+      env["HTTP_X_FORWARDED_PORT"] = "80"
     end
 
     @app.call(env)

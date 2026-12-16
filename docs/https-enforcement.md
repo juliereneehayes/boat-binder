@@ -7,7 +7,9 @@ Shared staging and production both run Rails in production mode. [Heroku termina
 ## Trust boundary
 
 - Only the router should reach the dyno. The app uses the routed `Host` and requires a single `https` and `443` pair for forwarded HTTPS. It discards alternate scheme and host headers that Rack or Rails could otherwise prefer. Client IP handling stays unchanged.
-- Forwarded headers alone cannot authenticate a proxy. Direct access or an intermediary that supplies false TLS metadata would invalidate this model. Missing, multiple or inconsistent values take the HTTP path. A proxy that strips the pair or uses HTTP to reach Heroku for HTTPS visitors can cause repeated redirects. Recheck this contract before changing proxies.
+- Missing, malformed, multiple or inconsistent forwarding values become `http` and `80` together. This keeps downstream metadata consistent. Rails 8.1.4.1 resolves the request port from the host or scheme and overrides Rack 3.2.9's forwarded-port lookup. A malformed forwarded port alone did not change the Rails redirect in local tests.
+- Heroku documents overwriting the forwarded pair. Its [routing contract](https://devcenter.heroku.com/articles/http-routing#heroku-headers) does not guarantee removal of an explicit port in `Host`. If a numeric suffix such as `:8443` reaches Rails, the default SSL redirect would copy it. The [Rails redirect port](https://api.rubyonrails.org/classes/ActionDispatch/SSL.html) is fixed at 443, so the destination omits the port. The incoming host and HTTPS origin used for CSRF checks remain unchanged.
+- Forwarded headers alone cannot authenticate a proxy. Direct access or an intermediary that supplies false TLS metadata would invalidate this model. A proxy that strips the pair or uses HTTP to reach Heroku for HTTPS visitors can cause repeated redirects. Recheck this contract before changing proxies.
 - Rails returns 301 for GET and HEAD and 308 for other HTTP methods. A redirect cannot protect data already sent in the first request. Use HTTPS links and endpoints from the start.
 
 ## How to check
@@ -29,7 +31,9 @@ Use `staging.boat-binder.com`. All responses carry `X-Robots-Tag: noindex`. Mark
 | `/sitemap.xml`, `/missing-marketing-page` | 301 | 404 |
 | `/up`, `/icon.png` | 301 | 200 |
 
-On staging, also confirm that client-supplied forwarding headers cannot change the scheme or redirect host. Check the first response in both directions. If an existing Heroku hostname is used for health monitoring, check both schemes on its `/up` endpoint too. Monitors requiring a direct 200 must use HTTPS.
+On staging, confirm that client-supplied forwarding headers cannot change the scheme, hostname or redirect port. Repeat the HTTP example with an explicit `:80` in the staging Host header. Expect `https://staging.boat-binder.com/session/new?source=a%2Fb&tag=1&tag=2` with no port suffix. Check a normal same-origin HTTPS form submission for unexpected CSRF rejection. The local production middleware tests cover nonstandard Host ports and malformed forwarded metadata that the router may reject or overwrite.
+
+If an existing Heroku hostname is used for health monitoring, check both schemes on its `/up` endpoint too. Monitors requiring a direct 200 must use HTTPS.
 
 Use designated staging accounts over HTTPS to verify signup, sign-in, MFA, return to a protected page, session continuity and sign-out. Check Secure, HttpOnly and SameSite flags on session cookies, normal CSRF rejection and denial of cross-account access. Check that test mail and Stripe test-mode Checkout, reactivation and portal links use the staging HTTPS app host. Verify a signed Stripe test delivery succeeds directly at `https://staging.boat-binder.com/webhooks/stripe`.
 

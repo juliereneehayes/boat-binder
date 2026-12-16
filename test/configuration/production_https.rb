@@ -57,19 +57,44 @@ class ProductionHttpsTest < Minitest::Test
       "HTTP_X_FORWARDED_SSL" => "on", "HTTP_X_FORWARDED_SCHEME" => "https", "rack.url_scheme" => "https"
     }
     [
-      HTTP, {}, HTTPS.except("HTTP_X_FORWARDED_PORT"),
+      HTTP, HTTP.merge("HTTP_X_FORWARDED_PORT" => "8443"), {}, HTTPS.except("HTTP_X_FORWARDED_PROTO"),
       HTTPS.merge("HTTP_X_FORWARDED_PROTO" => "http, https"),
       HTTPS.merge("HTTP_X_FORWARDED_PORT" => "80")
     ].each do |headers|
-      response = request(target, headers.merge(alternate))
+      response = request(target, headers.merge(alternate)) do |req|
+        assert_equal HTTP, req.env.slice(*HTTP.keys)
+      end
       assert_equal 301, response.status
       assert_equal "https://#{target}", response["location"]
     end
   end
 
+  def test_invalid_forwarded_ports_fall_back_to_http_and_redirect_to_standard_https
+    target = "app.boat-binder.com/session/new?source=a%2Fb&tag=1&tag=2"
+    [ nil, "", "invalid", "443, 80", "80, 443", "8443" ].each do |port|
+      headers = HTTPS.merge("HTTP_X_FORWARDED_PORT" => port).compact
+      response = request(target, headers) do |req|
+        assert_equal HTTP, req.env.slice(*HTTP.keys), port.inspect
+      end
+      assert_equal 301, response.status
+      assert_equal "https://#{target}", response["location"]
+    end
+  end
+
+  def test_explicit_host_ports_do_not_change_the_https_redirect_port
+    %w[80 443 8443].each do |port|
+      response = request("www.boat-binder.com:#{port}/signup?source=a%2Fb", HTTP)
+      assert_equal 301, response.status
+      assert_equal "https://www.boat-binder.com/signup?source=a%2Fb", response["location"]
+    end
+  end
+
   def test_routed_https_keeps_hsts_cookies_and_marketing_identity
     headers = HTTPS.merge("HTTP_FORWARDED" => "proto=http", "HTTP_X_FORWARDED_HOST" => "app.boat-binder.com")
-    response = request("www.boat-binder.com/?utm_source=test", headers)
+    response = request("www.boat-binder.com/?utm_source=test", headers) do |req|
+      assert_equal HTTPS, req.env.slice(*HTTPS.keys)
+      assert_equal "https://www.boat-binder.com", req.base_url
+    end
     assert_equal 200, response.status
     assert_nil response["location"]
     assert_nil response["x-robots-tag"]
@@ -83,7 +108,9 @@ class ProductionHttpsTest < Minitest::Test
 
   def test_https_passes_through_on_app_and_staging
     %w[app.boat-binder.com/up staging.boat-binder.com/marketing-preview].each do |target|
-      response = request(target, HTTPS)
+      response = request(target, HTTPS) do |req|
+        assert_equal "https://#{target.split("/").first}", req.base_url
+      end
       assert_equal 200, response.status
       assert_equal "noindex", response["x-robots-tag"]
       refute_includes response.body, "G-TEST123"
@@ -103,7 +130,9 @@ class ProductionHttpsTest < Minitest::Test
 
   def request(target, headers, method: "GET")
     # The router-to-dyno hop is HTTP even for an HTTPS visitor.
-    Rack::MockRequest.new(Rails.application).request(method, "http://#{target}",
-      headers.merge("HTTP_HOST" => target.split("/").first))
+    env = Rack::MockRequest.env_for("http://#{target}", headers.merge("HTTP_HOST" => target.split("/").first, method:))
+    response = Rack::MockResponse.new(*Rails.application.call(env))
+    yield ActionDispatch::Request.new(env) if block_given?
+    response
   end
 end

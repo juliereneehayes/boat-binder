@@ -28,6 +28,8 @@ Rails.application.configure do
   # Heroku forwards both HTTP and HTTPS. Let Rails redirect before static files,
   # sessions and routing, and keep its HSTS and secure cookie defaults.
   config.force_ssl = true
+  # Rails otherwise carries a nonstandard port from Host into the HTTPS redirect.
+  config.ssl_options[:redirect] = { port: 443 }
   config.middleware.insert_before ActionDispatch::SSL, HerokuForwardedHeaders
 
   # Log to STDOUT with the current request id as a default log tag.
