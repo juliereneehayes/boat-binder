@@ -3,6 +3,7 @@ require "test_helper"
 class OwnerWriteEntitlementTest < ActionDispatch::IntegrationTest
   setup do
     @now = Time.zone.local(2026, 8, 21, 12, 0, 0)
+    travel_to @now
     @account = create_account(name: "Entitlement Owner")
     @vessel = create_vessel(account: @account, name: "Entitlement Vessel")
     @owner = create_user(email: "entitled-owner@example.test", role: "owner")
