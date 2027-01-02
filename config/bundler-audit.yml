@@ -1,18 +1,9 @@
 # Audit all gems listed in the Gemfile for known security problems by running bin/bundler-audit.
 # Advisory-specific exceptions below apply only to the supported MRI/CRuby runtime
-# on macOS and Linux. Reassess all four before introducing JRuby or Windows support.
+# on macOS and Linux. Reassess this exception before introducing JRuby or Windows support.
 
 ignore:
   - CVE-THAT-DOES-NOT-APPLY
-  # JRuby Packer#full_pack retains earlier messages; upstream excludes CRuby.
-  # https://github.com/msgpack/msgpack-ruby/security/advisories/GHSA-2h8x-wf8h-5gp6
-  - GHSA-2h8x-wf8h-5gp6
-  # JRuby decoder allocation exhaustion; upstream says CRuby is capped/unaffected.
-  # https://github.com/msgpack/msgpack-ruby/security/advisories/GHSA-9jqc-mfr7-47f3
-  - GHSA-9jqc-mfr7-47f3
-  # JRuby decoder stack exhaustion; MRI has a nesting cap and raises StackError.
-  # https://github.com/msgpack/msgpack-ruby/security/advisories/GHSA-vqmj-5m9p-qq9h
-  - GHSA-vqmj-5m9p-qq9h
   # Windows ri documentation-server traversal; upstream excludes Linux/macOS.
   # https://github.com/ruby/rdoc/security/advisories/GHSA-r7hm-9qmr-qfh4
   - GHSA-r7hm-9qmr-qfh4
