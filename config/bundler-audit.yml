@@ -1,5 +1,9 @@
 # Audit all gems listed in the Gemfile for known security problems by running bin/bundler-audit.
-# CVEs that are not relevant to the application can be enumerated on the ignore list below.
+# Advisory-specific exceptions below apply only to the supported MRI/CRuby runtime
+# on macOS and Linux. Reassess this exception before introducing JRuby or Windows support.
 
 ignore:
   - CVE-THAT-DOES-NOT-APPLY
+  # Windows ri documentation-server traversal; upstream excludes Linux/macOS.
+  # https://github.com/ruby/rdoc/security/advisories/GHSA-r7hm-9qmr-qfh4
+  - GHSA-r7hm-9qmr-qfh4

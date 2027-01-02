@@ -5,6 +5,7 @@ class OwnerReadLifecycleTest < ActionDispatch::IntegrationTest
 
   setup do
     @now = Time.zone.local(2026, 8, 24, 12)
+    travel_to @now
     @account = create_account(name: "Lifecycle Owner")
     @vessel = create_vessel(account: @account, name: "Lifecycle Vessel")
     @vessel.primary_photo.attach(fixture_file_upload("sample.jpg", "image/jpeg"))
